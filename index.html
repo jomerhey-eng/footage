@@ -4,15 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TurtleBot3 – Live Demo Footage</title>
+<!--
+  Fake ROS2 terminal that hides a YouTube player.
+  The player sits invisibly on top of the whole page, so the visitor's tap
+  lands directly in the player. Safari (iOS/macOS) only allows playback
+  with sound on such a direct tap. Once playing, the player is revealed.
+-->
 <style>
   html, body {
-    margin: 0; height: 100%; background: #0b0f0c; color: #7CFC8a;
+    margin: 0; height: 100%; overflow: hidden; background: #0b0f0c;
+    color: #7CFC8a; font-size: 14px;
     font-family: "DejaVu Sans Mono", Menlo, Consolas, monospace;
-    font-size: 14px;
   }
   #term {
     padding: 16px; white-space: pre-wrap; word-break: break-word;
-    min-height: 100%; box-sizing: border-box;
+    height: 100%; box-sizing: border-box;
   }
   .dim { color: #4f8a59; }
   .warn { color: #e8c547; }
@@ -20,20 +26,22 @@
   #cursor { animation: blink 1s steps(1) infinite; }
   @keyframes blink { 50% { opacity: 0; } }
   #play {
-    display: none; margin: 18px 0; padding: 14px 20px; width: 100%;
+    display: none; margin: 18px 0; padding: 14px 20px;
     background: #12301a; color: #9dffad; border: 1px solid #3f9a52;
-    font: inherit; font-size: 16px; border-radius: 6px; cursor: pointer;
+    font-size: 16px; border-radius: 6px; text-align: center;
   }
   #stage {
-    display: none; position: fixed; inset: 0; background: #000;
+    position: fixed; inset: 0; opacity: 0; background: #000;
+    transition: opacity 0.4s;
   }
+  #stage.live { opacity: 1; }
   #stage iframe { width: 100%; height: 100%; border: 0; }
 </style>
 </head>
 <body>
 <div id="term"><span id="out"></span><span id="cursor">█</span>
-<button id="play">▶ /tutel/footage abspielen</button></div>
-<div id="stage"></div>
+<div id="play">▶ Tippen, um /tutel/footage abzuspielen</div></div>
+<div id="stage"><div id="player"></div></div>
 
 <script>
 const VIDEO_ID = "DLzxrzFCyOs";
@@ -80,19 +88,25 @@ async function boot() {
   document.getElementById('play').style.display = 'block';
 }
 
-document.getElementById('play').addEventListener('click', () => {
-  const stage = document.getElementById('stage');
-  const frame = document.createElement('iframe');
-  frame.src = 'https://www.youtube-nocookie.com/embed/' + VIDEO_ID +
-    '?autoplay=1&playsinline=1&rel=0';
-  frame.allow = 'autoplay; encrypted-media; fullscreen';
-  frame.allowFullscreen = true;
-  stage.appendChild(frame);
-  stage.style.display = 'block';
-  if (stage.requestFullscreen) stage.requestFullscreen().catch(() => {});
-});
+function onYouTubeIframeAPIReady() {
+  new YT.Player('player', {
+    videoId: VIDEO_ID,
+    width: '100%',
+    height: '100%',
+    host: 'https://www.youtube-nocookie.com',
+    playerVars: { playsinline: 1, rel: 0, controls: 1 },
+    events: {
+      onStateChange: e => {
+        if (e.data === YT.PlayerState.PLAYING) {
+          document.getElementById('stage').classList.add('live');
+        }
+      },
+    },
+  });
+}
 
 boot();
 </script>
+<script src="https://www.youtube.com/iframe_api"></script>
 </body>
 </html>
