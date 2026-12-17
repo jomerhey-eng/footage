@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TurtleBot3 – Live Demo Footage</title>
+<style>
+  html, body {
+    margin: 0; height: 100%; background: #0b0f0c; color: #7CFC8a;
+    font-family: "DejaVu Sans Mono", Menlo, Consolas, monospace;
+    font-size: 14px;
+  }
+  #term {
+    padding: 16px; white-space: pre-wrap; word-break: break-word;
+    min-height: 100%; box-sizing: border-box;
+  }
+  .dim { color: #4f8a59; }
+  .warn { color: #e8c547; }
+  .prompt { color: #5fb3ff; }
+  #cursor { animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  #play {
+    display: none; margin: 18px 0; padding: 14px 20px; width: 100%;
+    background: #12301a; color: #9dffad; border: 1px solid #3f9a52;
+    font: inherit; font-size: 16px; border-radius: 6px; cursor: pointer;
+  }
+  #stage {
+    display: none; position: fixed; inset: 0; background: #000;
+  }
+  #stage iframe { width: 100%; height: 100%; border: 0; }
+</style>
+</head>
+<body>
+<div id="term"><span id="out"></span><span id="cursor">█</span>
+<button id="play">▶ /tutel/footage abspielen</button></div>
+<div id="stage"></div>
+
+<script>
+const VIDEO_ID = "DLzxrzFCyOs";
+
+const lines = [
+  ['prompt', 'tutel@turtlebot3:~$ ros2 topic echo /tutel/footage'],
+  ['dim', '[INFO] [tutel_cam]: Connecting to /camera/image_raw ...'],
+  ['', '[INFO] [tutel_cam]: Model: burger | LDS-02 online'],
+  ['', '[INFO] [tutel_cam]: QoS: RELIABLE, depth 10'],
+  ['warn', '[WARN] [tutel_cam]: Shell integrity at 97% – proceeding'],
+  ['', '[INFO] [tutel_nav]: Max speed 0.22 m/s (very fast for a turtle)'],
+  ['dim', '[INFO] [tutel_cam]: Buffering demo footage'],
+  ['progress', ''],
+  ['', '[INFO] [tutel_cam]: 1 exclusive clip ready.'],
+];
+
+const out = document.getElementById('out');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function addLine(cls, text) {
+  const span = document.createElement('span');
+  if (cls) span.className = cls;
+  span.textContent = text + '\n';
+  out.appendChild(span);
+  return span;
+}
+
+async function progress() {
+  const span = addLine('', '');
+  for (let pct = 0; pct <= 100; pct += 4) {
+    const bars = Math.round(pct / 5);
+    span.textContent =
+      '[' + '#'.repeat(bars) + '.'.repeat(20 - bars) + '] ' + pct + '%\n';
+    await sleep(60 + Math.random() * 90);
+  }
+}
+
+async function boot() {
+  for (const [cls, text] of lines) {
+    if (cls === 'progress') await progress();
+    else addLine(cls, text);
+    await sleep(350 + Math.random() * 300);
+  }
+  document.getElementById('play').style.display = 'block';
+}
+
+document.getElementById('play').addEventListener('click', () => {
+  const stage = document.getElementById('stage');
+  const frame = document.createElement('iframe');
+  frame.src = 'https://www.youtube-nocookie.com/embed/' + VIDEO_ID +
+    '?autoplay=1&playsinline=1&rel=0';
+  frame.allow = 'autoplay; encrypted-media; fullscreen';
+  frame.allowFullscreen = true;
+  stage.appendChild(frame);
+  stage.style.display = 'block';
+  if (stage.requestFullscreen) stage.requestFullscreen().catch(() => {});
+});
+
+boot();
+</script>
+</body>
+</html>
